@@ -2,6 +2,9 @@ import babel from "@rolldown/plugin-babel";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  server: {
+    allowedHosts: [".ngrok-free.app"],
+  },
   plugins: [
     babel({
       presets: [
@@ -21,4 +24,11 @@ export default defineConfig({
       ],
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        minify: false,
+      },
+    },
+  },
 });
