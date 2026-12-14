@@ -27,12 +27,14 @@ export class Canvas {
   @data zoomFactor: number = Math.log(60 * devicePixelRatio ** 2);
   @data nodes: CanvasNode[] = [];
   effects: Render[];
+  selection: Set<string>;
 
   init(element: HTMLCanvasElement) {
     this.element = element;
     this.ctx = element.getContext("2d")!;
     this.effects ||= [];
     this.nodes ||= [];
+    this.selection = new Set();
   }
 
   get width() {
@@ -62,7 +64,8 @@ export class Canvas {
     this.height = window.innerHeight;
     this.ctx.clearRect(0, 0, this.width, this.height);
     for (const effect of this.effects) effect.render(this, {});
-    for (const node of this.nodes) node.render(this, {});
+    for (const node of this.nodes)
+      node.render(this, { highlight: this.selection.has(node.id) });
   }
 
   screenScale(worldLen: number) {
@@ -101,21 +104,27 @@ export class Canvas {
 export class Circle extends CanvasNode {
   @data center: Point;
   @data radius: number;
-  @data color: string;
+  @data hue: number;
   constructor(center: Point, radius: number) {
     super();
     this.center = center;
     this.radius = radius;
-    this.color = `hsl(${Math.random() * 360}deg,80%,80%)`;
+    this.hue = Math.random() * 360;
   }
-  render(canvas: Canvas) {
+  render(canvas: Canvas, { highlight }: RenderOptions) {
     const r = canvas.screenScale(this.radius);
-    const x = canvas.screenX(this.center.x);
-    const y = canvas.screenY(this.center.y);
-    canvas.ctx.fillStyle = this.color;
+    const { x, y } = canvas.screen(this.center);
+    const r2 = r + 10;
+    const gradientPattern = canvas.ctx.createRadialGradient(x, y, r, x, y, r2);
+    gradientPattern.addColorStop(0, `hsl(${this.hue}deg 80% 80%)`);
+    gradientPattern.addColorStop(0.0001, `hsl(200deg 100% 60% / 90%)`);
+    gradientPattern.addColorStop(0.2, `hsl(200deg 100% 60% / 90%)`);
+    gradientPattern.addColorStop(1, `transparent`);
     canvas.ctx.beginPath();
-    canvas.ctx.ellipse(x, y, r, r, 0, 0, 2 * Math.PI);
+    canvas.ctx.arc(x, y, highlight ? r2 : r, 0, 2 * Math.PI);
+    canvas.ctx.fillStyle = gradientPattern;
     canvas.ctx.fill();
+    canvas.ctx.closePath();
   }
   inBounds(point: Point) {
     return (

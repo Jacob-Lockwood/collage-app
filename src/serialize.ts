@@ -1,3 +1,5 @@
+import rewrite from "./rewrite";
+
 const constructorFieldMap = new Map<Function, Set<string>>();
 let fields = new Set<string>();
 
@@ -36,12 +38,13 @@ export function fromJSON<T = unknown>(json: string): T {
   return JSON.parse(json, (_key, value: unknown) => {
     if (typeof value !== "object" || value == null || !("_class" in value))
       return value;
+    const obj = rewrite(value);
     for (const [Class, fields] of constructorFieldMap.entries()) {
       if (value._class !== Class.name) continue;
       const descriptor: PropertyDescriptorMap = {};
       for (const field of fields) {
         descriptor[field] = {
-          value: value[field as keyof typeof value],
+          value: obj[field],
           writable: true,
         };
       }
